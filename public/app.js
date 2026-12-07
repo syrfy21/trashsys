@@ -22,6 +22,17 @@ const visitsList = document.getElementById('visits-list');
 const soundSuccess = document.getElementById('sound-success');
 const soundError = document.getElementById('sound-error');
 
+function formatTime(value) {
+    if (!value) return '';
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return value; // old records stored as text
+    return new Intl.DateTimeFormat('ar-EG', {
+        calendar: 'gregory',
+        dateStyle: 'medium',
+        timeStyle: 'short'
+    }).format(d);
+}
+
 // Auth logic
 async function handleLogin() {
     const name = document.getElementById('login-name').value;
@@ -113,7 +124,7 @@ async function loadVisits() {
         visitsList.innerHTML = visits.length ? visits.map(v => `
             <div class="log-item">
                 <span class="log-who">${v.name || '؟'}</span>
-                <span class="log-when">${v.time || ''}</span>
+                <span class="log-when">${formatTime(v.time)}</span>
             </div>
         `).join('') : '<div class="empty">لا يوجد زيارات مسجلة.</div>';
     } catch (e) { console.error(e); }
@@ -146,15 +157,15 @@ function updateUI(logs) {
         logsList.innerHTML = logs.map(l => `
             <div class="log-item">
                 <span class="log-who">${l.user_name}</span>
-                <span class="log-when">${l.created_at}</span>
+                <span class="log-when">${formatTime(l.created_at)}</span>
             </div>
         `).join('');
     }
 }
 
 // Real-time sync
-socket.on('logs_updated', (logs) => {
-    updateUI(logs);
+socket.on('logs_updated', () => {
+    loadLogs();
     soundSuccess.play();
 });
 

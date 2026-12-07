@@ -124,7 +124,7 @@ app.post('/api/auth/login', async (req, res) => {
     sessions.set(token, { id: user.id, name: user.name, role: user.role });
 
     // Log visit
-    const visit = { name: user.name, role: user.role, time: new Date().toLocaleString('ar-SA'), ip: req.headers['x-forwarded-for'] || req.socket.remoteAddress || '' };
+    const visit = { name: user.name, role: user.role, time: new Date().toISOString(), ip: req.headers['x-forwarded-for'] || req.socket.remoteAddress || '' };
     logsAccess.unshift(visit);
     if (logsAccess.length > 500) logsAccess.length = 500;
     try {
@@ -165,7 +165,7 @@ app.post('/api/logs', auth, async (req, res) => {
   try {
     await sbFetch('logs', {
       method: 'POST',
-      body: { user_name, created_at: new Date().toLocaleString('ar-SA') },
+      body: { user_name, created_at: new Date().toISOString() },
       prefer: 'return=minimal'
     });
     io.emit('logs_updated');
