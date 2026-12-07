@@ -60,17 +60,6 @@ async function sbFetch(table, opts = {}) {
 const sessions = new Map();
 const logsAccess = []; // memory log of who viewed the site
 
-app.get('/api/admin/visits', auth, async (req, res) => {
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
-  // try to read from supabase table 'visits' if exists
-  try {
-    const visits = await sbFetch('visits', { select: '*', order: 'id.desc', limit: '200' });
-    return res.json(visits || logsAccess.slice(0, 200));
-  } catch (e) {
-    return res.json(logsAccess.slice(0, 200));
-  }
-});
-
 // Seed admin user in Supabase if not exists
 async function seedAdmin() {
   try {
@@ -96,6 +85,16 @@ const auth = async (req, res, next) => {
   req.user = sessions.get(token);
   next();
 };
+
+app.get('/api/admin/visits', auth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  try {
+    const visits = await sbFetch('visits', { select: '*', order: 'id.desc', limit: '200' });
+    return res.json(visits || logsAccess.slice(0, 200));
+  } catch (e) {
+    return res.json(logsAccess.slice(0, 200));
+  }
+});
 
 // Auth Routes
 app.post('/api/auth/signup', async (req, res) => {
