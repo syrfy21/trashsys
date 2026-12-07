@@ -27,6 +27,14 @@ async function sbFetch(table, opts = {}) {
   if (opts.eq) url.searchParams.set('id', `eq.${opts.eq}`);
   if (opts.limit) url.searchParams.set('limit', String(opts.limit));
   if (opts.order) url.searchParams.set('order', opts.order);
+  if (opts.filter) {
+    const idx = opts.filter.indexOf('=');
+    if (idx > -1) {
+      const col = opts.filter.slice(0, idx);
+      const val = opts.filter.slice(idx + 1);
+      url.searchParams.set(col, val);
+    }
+  }
 
   const headers = {
     'apikey': SUPABASE_KEY,
@@ -50,6 +58,18 @@ async function sbFetch(table, opts = {}) {
 }
 
 const sessions = new Map();
+const logsAccess = []; // memory log of who viewed the site
+
+app.get('/api/admin/visits', auth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  // try to read from supabase table 'visits' if exists
+  try {
+    const visits = await sbFetch('visits', { select: '*', order: 'id.desc', limit: '200' });
+    return res.json(visits || logsAccess.slice(0, 200));
+  } catch (e) {
+    return res.json(logsAccess.slice(0, 200));
+  }
+});
 
 // Seed admin user in Supabase if not exists
 async function seedAdmin() {
@@ -99,11 +119,19 @@ app.post('/api/auth/login', async (req, res) => {
       method: 'GET',
       filter: `name=eq.${name}`
     });
-    // Note: simple filter above; for simplicity check result length
     const user = users?.find ? users.find(u => u.name === name && u.password === password) : null;
     if (!user) return res.status(401).json({ error: 'Invalid credentials' });
     const token = crypto.randomBytes(24).toString('hex');
     sessions.set(token, { id: user.id, name: user.name, role: user.role });
+
+    // Log visit
+    const visit = { name: user.name, role: user.role, time: new Date().toLocaleString('ar-SA'), ip: req.headers['x-forwarded-for'] || req.socket.remoteAddress || '' };
+    logsAccess.unshift(visit);
+    if (logsAccess.length > 500) logsAccess.length = 500;
+    try {
+      await sbFetch('visits', { method: 'POST', body: visit, prefer: 'return=minimal' });
+    } catch (e) { /* visits table may not exist yet */ }
+
     res.json({ token, user: { name: user.name, role: user.role } });
   } catch (e) {
     res.status(401).json({ error: 'Invalid credentials' });

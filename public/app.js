@@ -16,6 +16,8 @@ const logsList = document.getElementById('logs-list');
 const userControls = document.getElementById('user-controls');
 const adminControls = document.getElementById('admin-controls');
 const adminMemberSelect = document.getElementById('admin-member-select');
+const visitsCard = document.getElementById('visits-card');
+const visitsList = document.getElementById('visits-list');
 
 const soundSuccess = document.getElementById('sound-success');
 const soundError = document.getElementById('sound-error');
@@ -81,9 +83,12 @@ async function initApp() {
     if (currentUser.role === 'admin') {
         userControls.style.display = 'none';
         adminControls.style.display = 'block';
+        visitsCard.style.display = 'block';
+        loadVisits();
     } else {
         userControls.style.display = 'block';
         adminControls.style.display = 'none';
+        visitsCard.style.display = 'none';
     }
     
     loadLogs();
@@ -96,6 +101,21 @@ async function loadLogs() {
         });
         const logs = await res.json();
         updateUI(logs);
+    } catch (e) { console.error(e); }
+}
+
+async function loadVisits() {
+    try {
+        const res = await fetch('/api/admin/visits', {
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
+        const visits = await res.json();
+        visitsList.innerHTML = visits.length ? visits.map(v => `
+            <div class="log-item">
+                <span class="log-who">${v.name || '؟'}</span>
+                <span class="log-when">${v.time || ''}</span>
+            </div>
+        `).join('') : '<div class="empty">لا يوجد زيارات مسجلة.</div>';
     } catch (e) { console.error(e); }
 }
 
